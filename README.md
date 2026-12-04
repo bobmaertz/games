@@ -6,6 +6,7 @@ Small, calm browser games for a preschooler. Each game is **one self-contained H
 | --- | --- |
 | [`jelly-puzzles/`](jelly-puzzles/) | Squishy jello-block picture puzzles. Pieces wobble while dragged, snap firm into the right slot, and jiggle and stay loose in the wrong one. 6, 12 or 20 pieces; four original pictures drawn in code. |
 | [`letter-trace/`](letter-trace/) | A–Z tracing, uppercase and lowercase, built for an iPad and Apple Pencil. Numbered start dots, direction arrows and a slow demo dot guide each stroke; only tracing inside the lane counts. Each letter has a picture word ("A is for Apple") and simple sight words, spoken aloud. |
+| [`worksheets/`](worksheets/) | Practice worksheets for every letter (A–Z) and number (0–20), colored in with a marker on the iPad. Each page has a big bubble letter or number to trace (numbered start dots and arrows), find-and-circle, color-the-bubbles, trace-and-write rows, the word in bubble letters, and a draw box (letters) or ten-frames to count (numbers). Ten marker colors plus rainbow, eraser, undo. Gold stars fill in as each part is done; **Picture** saves the finished sheet as a PNG (Share → Save Image on iPad). Ink is kept per page. |
 
 ## Play
 
@@ -38,6 +39,8 @@ npm run test:ipad        # just the iPad project
 Every test also fails if the page logs a script error.
 
 **Jelly Puzzles** covers: each level's piece count, snapping on the right slot (and near it), staying loose on a wrong slot or off the board, locked pieces staying put, solving 6- and 20-piece puzzles end to end, the win screen and next picture, restart, saved settings, rotation, and phone layout.
+
+**Worksheets** covers: letter and number layouts, marker color, undo / eraser / clear, find-and-circle (and that decoys don't count, and I / l never decoy each other), color-the-bubbles, ten-frame counting, a whole page earning all six stars and the 2800×2000 picture, ink kept per page across reloads, navigation and the page picker, stylus palm rejection, and portrait layout.
 
 **Letter Tracing** covers: tracing all 52 letters end to end (and that every stroke stays on the ruled lines), off-center tolerance, scribbles outside the lane not counting, stroke order, backwards strokes, resuming a half-traced stroke, tap-dots on i and j, A → a → B navigation, the word card (including X / Fox), sight words, "Again", stylus palm rejection, saved progress, and iPad portrait layout.
 
