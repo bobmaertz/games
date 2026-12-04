@@ -37,7 +37,7 @@ const inkAt = (page, x, y) =>
 
 /** Trace a set of sample points in chunks, like going over the glyph. */
 async function traceSamples(page, samples) {
-  for (let i = 0; i < samples.length; i += 60) await draw(page, samples.slice(i, i + 61).filter((_, k) => k % 2 === 0));
+  for (let i = 0; i < samples.length; i += 120) await draw(page, samples.slice(i, i + 121).filter((_, k) => k % 4 === 0));
 }
 
 test('opens on the letter A worksheet', async ({ page }) => {
@@ -164,7 +164,7 @@ test('a page full of tracing celebrates, and the picture is the whole sheet', as
   await page.getByRole('button', { name: 'Take a picture' }).click();
   await expect(page.locator('#shot')).toHaveClass(/show/);
   await expect.poll(() => page.evaluate(() => [document.getElementById('shotimg').naturalWidth, document.getElementById('shotimg').naturalHeight])).toEqual([2800, 2000]);
-  await page.getByRole('button', { name: 'Next page' }).click();
+  await page.getByRole('button', { name: 'Next worksheet' }).click();
   await expect(page.locator('#pick')).toHaveText('2');
   await page.locator('#pick').click();
   await expect(page.locator('#grid [data-p="1"]')).toHaveClass(/done/);
