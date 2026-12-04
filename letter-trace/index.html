@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Letter Tracing</title>
+<style>
+/* VOICE: calm, gentle, toddler-sized; nothing flashes. IDEA: a handwriting practice card on a soft desk.
+   PICTURE: one big letter on ruled lines with a soft lane to trace inside, picture card beside it.
+   COLOUR: warm paper, sage, sky, blush, butter, lilac — low saturation. TYPE: system rounded (no web fonts).
+   LAYOUT: letter strip on top; trace pad + word card side by side on iPad landscape, stacked in portrait. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e8,#26252b);--paper:light-dark(#fffdf8,#33323a);--ink:light-dark(#4b4a57,#efeaf4);--soft:light-dark(#8a8796,#a9a6b5);
+--line:light-dark(#d7e3ee,#4a5160);--edge:light-dark(#e6ddd0,#555261);--lane:light-dark(#fbf7ef,#3c3b44);--btn:light-dark(#fff,#3a3942);--on:light-dark(#9cc5a1,#6f9c76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:fixed;inset:0 0 auto 0;display:flex;gap:10px;align-items:center;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));z-index:5}
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent);flex:none}
+.b{height:46px;min-width:46px;border:0;border-radius:12px;background:var(--btn);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;padding:0 10px;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+.b.on{background:var(--on);color:#fff}
+.b:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+#abc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;flex:1;scroll-snap-type:x proximity;touch-action:pan-x}
+#abc::-webkit-scrollbar{display:none}
+#abc .b{flex:none;min-width:52px;font-size:18px;position:relative;scroll-snap-align:center}
+#abc .b i{position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--on);opacity:0}
+#abc .b.half i{opacity:.45}#abc .b.done i{opacity:1}
+#abc .b.on i{background:#fff}
+</style>
+<div id="top">
+  <div class="seg" id="cases" aria-label="Letter case">
+    <button class="b" data-m="U" aria-label="Uppercase">A</button>
+    <button class="b" data-m="l" aria-label="Lowercase">a</button>
+    <button class="b" data-m="Ul" aria-label="Both">Aa</button>
+  </div>
+  <div id="abc" aria-label="Letters"></div>
+  <div class="seg"><button class="b on" id="snd" aria-label="Sound and voice" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+</div>
+
+<style>
+#main{position:fixed;left:0;right:0;bottom:0;top:calc(70px + env(safe-area-inset-top));display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,34%);gap:18px;padding:8px 18px 18px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){#main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}}
+#padwrap{position:relative;background:var(--paper);border-radius:28px;box-shadow:0 6px 24px color-mix(in srgb,var(--ink) 10%,transparent);display:grid;place-items:center;overflow:hidden}
+#pad{width:100%;height:100%;touch-action:none;display:block}
+.nav{position:absolute;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;border:0;background:color-mix(in srgb,var(--ink) 6%,transparent);display:grid;place-items:center;cursor:pointer;z-index:2}
+#prev{left:12px}#next{right:12px}
+#next.ready{background:var(--on);color:#fff;animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.1)}}
+#again{position:absolute;right:16px;bottom:14px;height:44px;border-radius:22px;border:0;padding:0 16px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:700;font-size:16px;display:flex;gap:6px;align-items:center;cursor:pointer;z-index:2}
+#hint{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:17px;color:var(--soft);pointer-events:none}
+/* svg parts */
+.gl{stroke:var(--line);stroke-width:1;fill:none}.gl.d{stroke-dasharray:4 4}
+.edge{stroke:var(--edge);stroke-width:27;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lanein{stroke:var(--lane);stroke-width:22;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.prog{fill:none;stroke-width:17;stroke-linecap:round;stroke-linejoin:round;transition:stroke-dashoffset .12s linear}
+.cl{fill:none;stroke:var(--soft);stroke-width:1.2;stroke-dasharray:2 3;opacity:.6}
+.chev{fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.ink{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.ink.off{stroke:var(--soft);opacity:.45}
+.ink.off.fade{transition:opacity 1.2s;opacity:0}
+.num{font:700 10px ui-rounded,system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.spark{animation:rise 1.6s ease-out forwards}
+@keyframes rise{from{opacity:.9;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--dx),-40px) scale(1.2)}}
+</style>
+<div id="main">
+  <div id="padwrap">
+    <div id="hint">Start at the dot</div>
+    <svg id="pad" viewBox="-15 -24 130 186" preserveAspectRatio="xMidYMid meet" aria-label="Tracing area"></svg>
+    <button class="nav" id="prev" aria-label="Previous letter"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav" id="next" aria-label="Next letter"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="again" aria-label="Trace again"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Again</button>
+  </div>
+
+  <style>
+  #card{background:var(--paper);border-radius:28px;box-shadow:0 6px 24px color-mix(in srgb,var(--ink) 10%,transparent);padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+  @media (max-aspect-ratio:1/1){#card{flex-direction:row;flex-wrap:wrap;padding:14px 18px;gap:10px 18px}}
+  #pic{width:clamp(110px,22vmin,200px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(64px,13vmin,120px);border:0;cursor:pointer;line-height:1;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+  #card.yay #pic{transform:scale(1.08)}
+  #say{border:0;background:none;cursor:pointer;padding:4px}
+  #phrase{font-size:clamp(18px,2.4vw,24px);color:var(--soft);margin:0}
+  #word{font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1.05;margin:0}
+  #word b{color:var(--hl)}
+  #sight{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #sight button{height:44px;border:0;border-radius:22px;padding:0 18px;font-size:20px;font-weight:600;background:color-mix(in srgb,var(--hl) 22%,var(--paper));cursor:pointer}
+  #sight small{display:block;width:100%;font-size:13px;color:var(--soft)}
+  #cheer{height:22px;font-size:18px;color:var(--hl);font-weight:700;opacity:0;transition:opacity .5s}
+  #card.yay #cheer{opacity:1}
+  </style>
+  <div id="card">
+    <button id="pic" aria-label="Hear the word"></button>
+    <div>
+      <button id="say" aria-label="Hear the word"><p id="phrase"></p><p id="word"></p></button>
+      <div id="cheer">Lovely tracing!</div>
+    </div>
+    <div id="sight"></div>
+  </div>
+</div>
+
+<script>
+{
+// ---------- content ----------
+// [letter, word, picture, sight words, optional 'in' when the word doesn't start with the letter]
+const WORDS=[
+['A','Apple','🍎',['and','at','am']],['B','Bear','🐻',['big','blue','be']],['C','Cat','🐱',['can','come']],
+['D','Dog','🐶',['down','do']],['E','Elephant','🐘',['eat','every']],['F','Fish','🐟',['for','fun']],
+['G','Grapes','🍇',['go','green']],['H','Horse','🐴',['he','help']],['I','Ice cream','🍦',['in','is','it']],
+['J','Juice','🧃',['jump','just']],['K','Kiwi','🥝',['kind','keep']],['L','Lemon','🍋',['look','little']],
+['M','Monkey','🐒',['me','my']],['N','Noodles','🍜',['no','not']],['O','Owl','🦉',['on','one']],
+['P','Pig','🐷',['play','put']],['Q','Queen','👑',['quiet','quick']],['R','Rabbit','🐰',['red','run']],
+['S','Strawberry','🍓',['see','said']],['T','Turtle','🐢',['the','to']],['U','Umbrella','☂️',['up','us']],
+['V','Van','🚐',['very']],['W','Whale','🐳',['we','was']],['X','Fox','🦊',['six','box'],'in'],
+['Y','Yarn','🧶',['yes','you']],['Z','Zebra','🦓',['zoo','zip']]];
+const HUES=['#9cc5a1','#a7c7e7','#efb8b8','#e8cf86','#c3b1e1'];
+// Stroke paths on ruled lines: top y=0, middle y=50, base y=100, tail y=140. Order and direction match print handwriting.
+const CIR='M69.7 57.3 A25 25 0 1 0 69.7 92.7';
+const S={
+A:['M50 0 L15 100','M50 0 L85 100','M29 62 L71 62'],
+B:['M22 0 L22 100','M22 0 L55 0 A22 25 0 0 1 55 50 L22 50','M22 50 L58 50 A25 25 0 0 1 58 100 L22 100'],
+C:['M80.7 11.7 A40 50 0 1 0 80.7 88.3'],
+D:['M22 0 L22 100','M22 0 L40 0 A45 50 0 0 1 40 100 L22 100'],
+E:['M25 0 L25 100','M25 0 L80 0','M25 50 L70 50','M25 100 L80 100'],
+F:['M25 0 L25 100','M25 0 L80 0','M25 50 L70 50'],
+G:['M80.7 11.7 A40 50 0 1 0 95 50 L64 50'],
+H:['M20 0 L20 100','M80 0 L80 100','M20 50 L80 50'],
+I:['M50 0 L50 100','M25 0 L75 0','M25 100 L75 100'],
+J:['M68 0 L68 72 A26 28 0 0 1 16 72'],
+K:['M22 0 L22 100','M80 0 L22 62','M44 44 L82 100'],
+L:['M25 0 L25 100 L80 100'],
+M:['M15 100 L15 0','M15 0 L50 66 L85 0 L85 100'],
+N:['M20 100 L20 0','M20 0 L80 100 L80 0'],
+O:['M50 0 A38 50 0 0 0 50 100 A38 50 0 0 0 50 0'],
+P:['M22 0 L22 100','M22 0 L55 0 A23 25 0 0 1 55 50 L22 50'],
+Q:['M50 0 A38 50 0 0 0 50 100 A38 50 0 0 0 50 0','M60 72 L90 104'],
+R:['M22 0 L22 100','M22 0 L55 0 A23 25 0 0 1 55 50 L22 50','M48 50 L82 100'],
+S:['M80 15 C70 -5 22 -5 22 25 C22 50 80 45 80 75 C80 105 25 105 18 85'],
+T:['M15 0 L85 0','M50 0 L50 100'],
+U:['M20 0 L20 65 A30 35 0 0 0 80 65 L80 0'],
+V:['M15 0 L50 100 L85 0'],
+W:['M8 0 L28 100 L50 32 L72 100 L92 0'],
+X:['M18 0 L82 100','M82 0 L18 100'],
+Y:['M15 0 L50 50','M85 0 L50 50 L50 100'],
+Z:['M18 0 L82 0 L18 100 L82 100'],
+a:[CIR,'M77 50 L77 100'],
+b:['M25 0 L25 100','M25 62 C40 45 77 48 77 75 C77 102 40 105 25 88'],
+c:[CIR],
+d:[CIR,'M77 0 L77 100'],
+e:['M27 75 L76 75 A25 25 0 1 0 68.7 92.7'],
+f:['M72 10 C64 -4 42 -2 42 22 L42 100','M24 50 L64 50'],
+g:[CIR,'M77 50 L77 122 C77 146 32 146 26 128'],
+h:['M25 0 L25 100','M25 70 C35 45 75 45 75 70 L75 100'],
+i:['M50 50 L50 100','M50 27 L50 28'],
+j:['M57 50 L57 122 C57 146 25 146 20 130','M57 27 L57 28'],
+k:['M25 0 L25 100','M72 50 L25 82','M44 69 L76 100'],
+l:['M50 0 L50 100'],
+m:['M18 50 L18 100','M18 68 C22 45 50 45 50 68 L50 100','M50 68 C54 45 82 45 82 68 L82 100'],
+n:['M25 50 L25 100','M25 70 C35 45 75 45 75 70 L75 100'],
+o:['M52 50 A25 25 0 0 0 52 100 A25 25 0 0 0 52 50'],
+p:['M25 50 L25 140','M25 62 C40 45 77 48 77 75 C77 102 40 105 25 88'],
+q:[CIR,'M77 50 L77 140'],
+r:['M30 50 L30 100','M30 72 C36 52 58 46 74 55'],
+s:['M70 56 C62 46 32 46 32 62 C32 76 70 72 70 87 C70 104 35 104 28 92'],
+t:['M50 12 L50 100','M30 50 L70 50'],
+u:['M25 50 L25 78 C25 105 75 105 75 78','M75 50 L75 100'],
+v:['M22 50 L50 100 L78 50'],
+w:['M10 50 L30 100 L50 60 L70 100 L90 50'],
+x:['M25 50 L75 100','M75 50 L25 100'],
+y:['M22 50 L50 100','M78 50 L32 140'],
+z:['M25 50 L75 50 L25 100 L75 100']};
+
+// ---------- state ----------
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const pad=$('pad');
+let st={};try{st=JSON.parse(localStorage.getItem('trace')||'{}')}catch(e){}
+let mode=st.mode||'Ul',idx=st.idx||0,cs=st.cs||(mode==='l'?'l':'U'),sound=st.sound??true,done=new Set(st.done||[]);
+const save=()=>{try{localStorage.setItem('trace',JSON.stringify({mode,idx,cs,sound,done:[...done]}))}catch(e){}};
+let yayT,strokes=[],cur=0,finished=false,drawing=null,penSeen=false,hue,idle=0,demoT=0;
+const TOL=15;
+
+// ---------- top bar ----------
+$('abc').innerHTML=WORDS.map((w,i)=>`<button class="b" data-i="${i}" aria-label="Letter ${w[0]}">${w[0]}${w[0].toLowerCase()}<i></i></button>`).join('');
+$('abc').onclick=e=>{const b=e.target.closest('[data-i]');if(b){idx=+b.dataset.i;cs=mode==='l'?'l':'U';load()}};
+$('cases').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;cs=mode==='l'?'l':'U';load()}};
+$('snd').onclick=()=>{sound=!sound;if(!sound)try{speechSynthesis.cancel()}catch(e){}syncBar()};
+function syncBar(){
+  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  document.querySelectorAll('[data-i]').forEach(b=>{const L=WORDS[+b.dataset.i][0],u=done.has(L),l=done.has(L.toLowerCase());
+    b.classList.toggle('on',+b.dataset.i===idx);b.classList.toggle('done',u&&l);b.classList.toggle('half',(u||l)&&!(u&&l))});
+  $('snd').classList.toggle('on',sound);$('snd').setAttribute('aria-pressed',sound);$('snd').querySelector('.w').style.opacity=sound?1:0;
+  save()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('again').onclick=()=>load();
+function step(d){
+  if(mode==='Ul'){if(d>0){if(cs==='U')cs='l';else{cs='U';idx=(idx+1)%26}}else{if(cs==='l')cs='U';else{cs='l';idx=(idx+25)%26}}}
+  else idx=(idx+d+26)%26;
+  load();document.querySelector(`[data-i="${idx}"]`).scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
+
+// ---------- gentle sound + voice (Web Audio + speechSynthesis, built into the browser) ----------
+let ac;
+function tone(f,delay=0,dur=.6,vol=.12){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}}
+const NOTES=[523,587,659,698,784,880];
+function speak(text){if(!sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.82;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+
+// ---------- word card ----------
+function card(){
+  const [L,word,pic,sight,phr]=WORDS[idx],ch=cs==='U'?L:L.toLowerCase(),w=cs==='U'?word:word.toLowerCase();
+  const k=w.toLowerCase().indexOf(L.toLowerCase());
+  $('pic').textContent=pic;$('pic').style.background=`color-mix(in srgb,${hue} 30%,var(--paper))`;
+  $('card').style.setProperty('--hl',hue);
+  $('phrase').textContent=`${ch} is ${phr||'for'}`;
+  const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  $('word').innerHTML=esc(w.slice(0,k))+'<b>'+esc(w[k])+'</b>'+esc(w.slice(k+1));
+  $('sight').innerHTML='<small>Words to know</small>'+sight.map(s=>`<button data-s="${s}">${s}</button>`).join('');
+  $('card').classList.remove('yay');
+}
+const sayWord=()=>{const [L,word,,,phr]=WORDS[idx];speak(phr?`${word}. ${L} is in ${word}.`:`${L} is for ${word}.`)};
+$('pic').onclick=sayWord;$('say').onclick=sayWord;
+$('sight').onclick=e=>{const b=e.target.closest('[data-s]');if(b){speak(b.dataset.s);b.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:400})}};
+
+// ---------- build letter ----------
+const el=(tag,attrs,parent)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);parent&&parent.appendChild(n);return n};
+let G={};
+function load(){
+  clearTimeout(yayT);try{speechSynthesis.cancel()}catch(e){}finished=false;drawing=null;cur=0;idle=0;demoT=0;
+  hue=HUES[idx%HUES.length];
+  const ch=cs==='U'?WORDS[idx][0]:WORDS[idx][0].toLowerCase();
+  pad.innerHTML='';
+  const lines=el('g',{},pad);
+  [[0,''],[50,'d'],[100,''],[140,'d']].forEach(([y,c])=>el('line',{x1:-15,x2:115,y1:y,y2:y,class:'gl '+c,opacity:y===140?.5:1},lines));
+  const lanes=el('g',{},pad),fills=el('g',{},pad);G.guide=el('g',{},pad);G.ink=el('g',{},pad);G.fx=el('g',{},pad);
+  S[ch].forEach(d=>el('path',{d,class:'edge'},lanes));
+  S[ch].forEach(d=>el('path',{d,class:'lanein'},lanes));
+  strokes=S[ch].map(d=>{
+    const fp=el('path',{d,class:'prog',stroke:hue},fills),len=Math.max(fp.getTotalLength(),.01);
+    const n=Math.max(2,Math.ceil(len/1.5)),pts=[];
+    for(let i=0;i<=n;i++){const q=fp.getPointAtLength(len*i/n);pts.push([q.x,q.y])}
+    fp.style.strokeDasharray=len+1;fp.style.strokeDashoffset=len+1;
+    return {d,fp,len,pts,k:0,dot:len<5,done:false}});
+  $('next').classList.remove('ready');$('hint').style.opacity=1;
+  card();guide();syncBar();
+}
+function guide(){
+  G.guide.innerHTML='';const s=strokes[cur];if(!s)return;
+  if(!s.dot){el('path',{d:s.d,class:'cl'},G.guide);
+    for(let L=14;L<s.len-8;L+=22){const a=s.fp.getPointAtLength(L),b=s.fp.getPointAtLength(L+1),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+      el('path',{d:'M-2.5 -3.5 L2 0 L-2.5 3.5',class:'chev',transform:`translate(${a.x} ${a.y}) rotate(${ang})`},G.guide)}}
+  const [x,y]=s.pts[0];
+  el('circle',{cx:x,cy:y,r:8.5,fill:hue},G.guide);el('text',{x,y,class:'num'},G.guide).textContent=cur+1;
+  G.demo=el('circle',{r:5.5,fill:hue,opacity:0,stroke:'#fff','stroke-width':1.5},G.guide);
+}
+
+// ---------- tracing ----------
+function toSvg(e){const p=pad.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(pad.getScreenCTM().inverse())}
+const dist=(a,b)=>Math.hypot(a.x-b[0],a.y-b[1]);
+function onLetter(p){for(const s of strokes)for(let i=0;i<s.pts.length;i+=2)if(dist(p,s.pts[i])<TOL)return true;return false}
+function newInk(p,off){const path=el('path',{class:'ink'+(off?' off':''),stroke:off?'':shade(hue),d:`M${p.x.toFixed(1)} ${p.y.toFixed(1)}`},G.ink);return {path,off,d:path.getAttribute('d')}}
+function shade(h){return `color-mix(in srgb,${h} 60%,#4b4a57)`}
+pad.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='pen')penSeen=true;
+  if(penSeen&&e.pointerType==='touch')return; // palm rejection once the stylus is used
+  if(finished||drawing)return;
+  e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(err){}
+  const p=toSvg(e),s=strokes[cur];
+  $('hint').style.opacity=0;G.demo&&G.demo.setAttribute('opacity',0);
+  if(s.dot&&dist(p,s.pts[0])<TOL*1.4){completeStroke();return}
+  drawing={id:e.pointerId,seg:newInk(p,!onLetter(p))};
+  track(p);
+});
+pad.addEventListener('pointermove',e=>{
+  if(!drawing||e.pointerId!==drawing.id)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of (evs.length?evs:[e])){const p=toSvg(ev);
+    const off=!onLetter(p);
+    if(off!==drawing.seg.off){const last=drawing.seg;drawing.seg=newInk(p,off);if(last.off)last.path.classList.add('fade')}
+    drawing.seg.d+=` L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;drawing.seg.path.setAttribute('d',drawing.seg.d);
+    track(p)}
+});
+const end=e=>{if(!drawing||e.pointerId!==drawing.id)return;G.ink.querySelectorAll('.off').forEach(n=>n.classList.add('fade'));drawing=null;idle=0};
+pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+
+function track(p){
+  const s=strokes[cur];if(!s||s.dot||finished)return;
+  let best=-1,bd=TOL;const lim=Math.min(s.pts.length-1,s.k+18);
+  for(let i=s.k;i<=lim;i++){const d=dist(p,s.pts[i]);if(d<bd){bd=d;best=i}}
+  // Only count movement in the stroke's direction, so tracing backwards never fills the lane.
+  const lp=drawing&&drawing.lp;if(drawing)drawing.lp=p;
+  if(best>s.k&&lp){const mx=p.x-lp.x,my=p.y-lp.y;
+    if(Math.hypot(mx,my)>.4){const a=s.pts[Math.max(0,best-1)],b=s.pts[Math.min(s.pts.length-1,best+1)];if(mx*(b[0]-a[0])+my*(b[1]-a[1])<=0)return}}
+  if(best>s.k){s.k=best;s.fp.style.strokeDashoffset=s.len+1-s.len*s.k/(s.pts.length-1)}
+  if(s.k>=s.pts.length-3)completeStroke();
+}
+function completeStroke(){
+  const s=strokes[cur];s.done=true;s.fp.style.strokeDashoffset=0;
+  tone(NOTES[Math.min(cur,5)],0,.5,.1);
+  cur++;
+  if(cur>=strokes.length)return letterDone();
+  guide();idle=0;demoT=0;
+}
+function letterDone(){
+  finished=true;G.guide.innerHTML='';
+  const ch=cs==='U'?WORDS[idx][0]:WORDS[idx][0].toLowerCase();done.add(ch);syncBar();
+  [0,.18,.36].forEach((d,i)=>tone([659,784,1047][i],d,.9,.1));
+  for(let i=0;i<9;i++){const c=el('circle',{cx:15+Math.random()*70,cy:10+Math.random()*90,r:2+Math.random()*3,fill:HUES[i%5],class:'spark'},G.fx);
+    c.style.setProperty('--dx',(Math.random()*20-10)+'px');c.style.animationDelay=(i*.08)+'s';c.style.opacity=0}
+  yayT=setTimeout(()=>{$('card').classList.add('yay');sayWord()},500);
+  $('next').classList.add('ready');
+}
+
+// ---------- show-me demo: a soft dot slides along the next stroke when idle ----------
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const s=strokes[cur];
+  if(!finished&&!drawing&&s&&G.demo){idle+=dt;
+    if(idle>1.2&&!s.dot){const dur=Math.max(1,s.len/55);demoT+=dt;const t=demoT%(dur+1.4);
+      if(t<dur){const L=s.len*(s.k/(s.pts.length-1)+(1-s.k/(s.pts.length-1))*t/dur),q=s.fp.getPointAtLength(L);G.demo.setAttribute('cx',q.x);G.demo.setAttribute('cy',q.y);G.demo.setAttribute('opacity',Math.min(1,t*4,(dur-t)*4)*.85)}
+      else G.demo.setAttribute('opacity',0)}
+    else G.demo.setAttribute('opacity',0)}
+  requestAnimationFrame(tick);
+}
+load();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

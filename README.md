@@ -13,7 +13,16 @@ Small, calm browser games for a preschooler. Each game is **one self-contained H
 npm run serve        # http://127.0.0.1:4173/
 ```
 
-Or open any `*/index.html` directly. For the iPad, host the folder anywhere static (GitHub Pages works) and add it to the Home Screen.
+Or open any `*/index.html` directly. On the home network, play at **https://games.bou1der.net/** (each game at `/<game>/`) and add it to the iPad's Home Screen.
+
+## Deploy
+
+Push to `main` and it ships. `.gitea/workflows/deploy.yml` builds one image (`Dockerfile`: pinned `nginx-unprivileged` plus every game folder, config in `deploy/nginx.conf`), pushes `gitea.bou1der.net/bob/games:<short sha>`, and commits that tag to home-ops (`kubernetes/orion/manifests/default/games/kustomization.yaml`). ArgoCD rolls it out within about 3 minutes. LAN only.
+
+- **Rollback:** set `newTag` in that home-ops file back to an earlier short SHA.
+- **New game:** a new `<game>/index.html` folder is picked up automatically; `.dockerignore` lists what is *not* served.
+- **Check the image locally:** `docker build -t games . && docker run --rm -p 127.0.0.1:4173:8080 games`, then `npm test` runs the suite against it (Playwright reuses a server already on :4173).
+- The site sends a strict CSP, so anything loaded from another site is blocked, and `npm test` fails on it.
 
 ## Test
 
@@ -36,6 +45,8 @@ Every test also fails if the page logs a script error.
 
 ```
 <game>/index.html          one file per game
+Dockerfile, deploy/        the site image and its nginx config
+.gitea/workflows/          build, push and deploy on push to main
 tests/<game>.spec.js       its regression tests
 tests/fixtures.js          shared setup (fail on page errors)
 scripts/serve.js           static server, Node standard library only

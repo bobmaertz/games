@@ -1,0 +1,18 @@
+{
+  "name": "games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small dependency-free browser games for kids. Each game is one self-contained HTML file.",
+  "scripts": {
+    "serve": "node scripts/serve.js",
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=desktop-chromium",
+    "test:ipad": "playwright test --project=ipad-webkit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

@@ -1,0 +1,82 @@
+# Push to main -> build the site image -> push it to the Gitea registry ->
+# point home-ops at the new tag. ArgoCD (games-app) picks up that commit on its
+# next poll (up to 3 minutes) and rolls the Deployment.
+#
+# Rollback: set newTag in home-ops kubernetes/orion/manifests/default/games/
+# kustomization.yaml back to an earlier short SHA. Every tag stays in the registry.
+#
+# Repo secrets this needs (Settings -> Actions -> Secrets):
+#   REGISTRY_TOKEN  Gitea token with write:package (same as book.club's)
+#   HOME_OPS_TOKEN  Gitea token with write:repository that can push bob/home-ops
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - 'tests/**'
+      - '.github/**'
+  workflow_dispatch:
+
+# One deploy at a time, so two quick pushes cannot race on the home-ops commit.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  REGISTRY: gitea.bou1der.net
+  IMAGE: gitea.bou1der.net/bob/games
+  HOME_OPS_REPO: gitea.bou1der.net/bob/home-ops.git
+  KUSTOMIZATION: kubernetes/orion/manifests/default/games/kustomization.yaml
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Short SHA
+        id: vars
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}
+
+      - name: Point home-ops at the new tag
+        env:
+          TOKEN: ${{ secrets.HOME_OPS_TOKEN }}
+          SHA: ${{ steps.vars.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 "https://bob:${TOKEN}@${HOME_OPS_REPO}" home-ops
+          cd home-ops
+          git config user.name "games-deploy"
+          git config user.email "games-deploy@gitea.bou1der.net"
+          sed -i -E "s/^(\s*newTag:).*/\1 \"${SHA}\"/" "$KUSTOMIZATION"
+          if git diff --quiet; then
+            echo "home-ops already at ${SHA}"; exit 0
+          fi
+          git commit -am "chore(games): deploy ${SHA}"
+          # Someone may push to home-ops between clone and push; rebase and retry.
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
+
+      - name: Report
+        run: echo "deployed ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}"

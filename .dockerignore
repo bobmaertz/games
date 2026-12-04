@@ -1,0 +1,19 @@
+# Everything that is not part of the served site.
+.git
+.gitea
+.github
+.gitignore
+.dockerignore
+.DS_Store
+Dockerfile
+README.md
+docs
+node_modules
+package.json
+package-lock.json
+playwright.config.js
+scripts
+tests
+test-results
+playwright-report
+blob-report
