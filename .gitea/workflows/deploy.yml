@@ -1,11 +1,17 @@
-# Push to main -> build the site image -> push it to the Gitea registry ->
-# point home-ops at the new tag. ArgoCD (games-app) picks up that commit on its
-# next poll (up to 3 minutes) and rolls the Deployment.
+# GitHub (bobmaertz/games) is the source of truth. gitea.bou1der.net/bob/games
+# is a pull mirror of it, and a mirror sync is a push to main here, which runs
+# this: build the site image -> push it to the Gitea registry -> point home-ops
+# at the new tag. ArgoCD (games-app) picks up that commit on its next poll and
+# rolls the Deployment. Push to GitHub to live: up to ~10 min for the mirror
+# interval (or "Synchronize now" on the Gitea repo) plus up to 3 min for Argo.
+#
+# GitHub Actions ignores this directory; it runs .github/workflows/test.yml.
+# Gitea runs only this directory, because .gitea/workflows exists.
 #
 # Rollback: set newTag in home-ops kubernetes/orion/manifests/default/games/
 # kustomization.yaml back to an earlier short SHA. Every tag stays in the registry.
 #
-# Repo secrets this needs (Settings -> Actions -> Secrets):
+# Secrets on the Gitea mirror (Settings -> Actions -> Secrets):
 #   REGISTRY_TOKEN  Gitea token with write:package (same as book.club's)
 #   HOME_OPS_TOKEN  Gitea token with write:repository that can push bob/home-ops
 name: deploy

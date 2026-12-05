@@ -17,7 +17,7 @@ Or open any `*/index.html` directly. On the home network, play at **https://game
 
 ## Deploy
 
-Push to `main` and it ships. `.gitea/workflows/deploy.yml` builds one image (`Dockerfile`: pinned `nginx-unprivileged` plus every game folder, config in `deploy/nginx.conf`), pushes `gitea.bou1der.net/bob/games:<short sha>`, and commits that tag to home-ops (`kubernetes/orion/manifests/default/games/kustomization.yaml`). ArgoCD rolls it out within about 3 minutes. LAN only.
+Push to `main` on GitHub (`bobmaertz/games`, the source of truth) and it ships. `gitea.bou1der.net/bob/games` is a pull mirror; each sync runs `.gitea/workflows/deploy.yml`, which builds one image (`Dockerfile`: pinned `nginx-unprivileged` plus every game folder, config in `deploy/nginx.conf`), pushes `gitea.bou1der.net/bob/games:<short sha>`, and commits that tag to home-ops (`kubernetes/orion/manifests/default/games/kustomization.yaml`). ArgoCD rolls it out. Expect up to ~13 minutes from push to live (10-minute mirror interval plus Argo's 3-minute poll); press **Synchronize now** on the Gitea repo to skip the wait. LAN only.
 
 - **Rollback:** set `newTag` in that home-ops file back to an earlier short SHA.
 - **New game:** a new `<game>/index.html` folder is picked up automatically; `.dockerignore` lists what is *not* served.
@@ -46,7 +46,7 @@ Every test also fails if the page logs a script error.
 ```
 <game>/index.html          one file per game
 Dockerfile, deploy/        the site image and its nginx config
-.gitea/workflows/          build, push and deploy on push to main
+.gitea/workflows/          build, push and deploy (runs on the Gitea mirror)
 tests/<game>.spec.js       its regression tests
 tests/fixtures.js          shared setup (fail on page errors)
 scripts/serve.js           static server, Node standard library only
