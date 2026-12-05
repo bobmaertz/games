@@ -10,8 +10,8 @@
    TYPE: system rounded (ui-rounded / SF Pro Rounded; Fredoka if installed). LAYOUT: thin toolbar on top, tray and loose pieces below. No libraries. */
 :root{color-scheme:light dark;--bg:light-dark(#ffeedd,#2a2140);--ink:light-dark(#3b2a4a,#fbefff);--tray:light-dark(#f7c873,#8a5a2b);--tray2:light-dark(#e9a94a,#6d431c);--well:light-dark(#fff8ea,#3d2f57);--btn:light-dark(#fff,#3b2f55);--on:#ff6f59}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <style>
 #bar{position:fixed;inset:0 0 auto 0;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));overflow-x:auto;scrollbar-width:none;z-index:50;touch-action:pan-x}
 #bar::-webkit-scrollbar{display:none}
+.grp#reset{margin-left:auto}
 .grp{display:flex;gap:6px;flex:none;padding:4px;border-radius:18px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .b{flex:none;height:48px;min-width:48px;border:0;border-radius:14px;background:var(--btn);color:var(--ink);font:700 17px Fredoka,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent);cursor:pointer}
 .b:focus-visible{outline:3px solid var(--on);outline-offset:2px}
@@ -50,9 +51,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   <div class="grp" id="levels" aria-label="Difficulty"></div>
   <div class="grp" id="pics" aria-label="Picture"></div>
   <div class="grp">
-    <button class="b" id="shuffle" title="Start over" aria-label="Start over"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button class="b on" id="peek" title="Show picture hint" aria-label="Show picture hint" aria-pressed="true"><svg width="28" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="b on" id="snd" title="Sound" aria-label="Sound" aria-pressed="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  </div>
+  <div class="grp" id="reset">
+    <button class="b" id="shuffle" title="Start over" aria-label="Start over"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </div>
 </div>
 <div id="stage">
@@ -155,7 +158,7 @@ function rainbow(g){
   const R=rng(5);for(let i=0;i<9;i++){const x=30+R()*1140,y=760+R()*120;[0,1.57,3.14,4.71].forEach(a=>circ(g,x+Math.cos(a)*14,y+Math.sin(a)*14,12,i%2?'#fff':'#ff8fc7'));circ(g,x,y,8,'#ffb000')}
 }
 const SCENES=[farm,sea,space,rainbow].map(fn=>{const c=document.createElement('canvas');c.width=W;c.height=H;fn(c.getContext('2d'));return c.toDataURL('image/jpeg',.88)});
-const LEVELS=[{c:3,r:2},{c:4,r:3},{c:5,r:4}];
+const LEVELS=[{c:3,r:2},{c:4,r:3},{c:5,r:4},{c:8,r:5}];
 
 // ---------- state ----------
 const $=id=>document.getElementById(id);
@@ -166,7 +169,7 @@ const save=()=>{try{localStorage.setItem('jelly',JSON.stringify({lvl,pic,peek,so
 let pieces=[],B={},won=false;
 
 // ---------- toolbar ----------
-$('levels').innerHTML=LEVELS.map((L,i)=>{let sq='';const s=18/Math.max(L.c,L.r);for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++)sq+=`<rect x="${x*s+.6}" y="${y*s+.6+(18-L.r*s)/2}" width="${s-1.2}" height="${s-1.2}" rx="${s/4}"/>`;
+$('levels').innerHTML=LEVELS.map((L,i)=>{let sq='';const s=18/Math.max(L.c,L.r),g=Math.min(1.2,s*.2);for(let y=0;y<L.r;y++)for(let x=0;x<L.c;x++)sq+=`<rect x="${x*s+g/2}" y="${y*s+g/2+(18-L.r*s)/2}" width="${s-g}" height="${s-g}" rx="${s/4}"/>`;
   return `<button class="b" data-l="${i}" aria-label="${L.c*L.r} pieces"><svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor">${sq}</svg>${L.c*L.r}</button>`}).join('');
 $('pics').innerHTML=SCENES.map((u,i)=>`<button class="b th" data-p="${i}" aria-label="Picture ${i+1}"><img src="${u}" alt=""></button>`).join('');
 const sync=()=>{document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',+b.dataset.l===lvl));
@@ -179,6 +182,12 @@ $('shuffle').onclick=()=>start();
 $('peek').onclick=()=>{peek=!peek;sync()};
 $('snd').onclick=()=>{sound=!sound;sync();if(sound)blip(400,700,.1)};
 $('again').onclick=()=>{pic=(pic+1)%SCENES.length;start()};
+
+// ---------- no zooming (Safari ignores user-scalable=no, so block the gestures too) ----------
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['=','+','-','_','0'].includes(e.key))e.preventDefault()});
 
 // ---------- sound (Web Audio, no files) ----------
 let ac;
