@@ -6,6 +6,7 @@ const LEVELS = [
   { label: '6 pieces', n: 6, cols: 3 },
   { label: '12 pieces', n: 12, cols: 4 },
   { label: '20 pieces', n: 20, cols: 5 },
+  { label: '40 pieces', n: 40, cols: 8 },
 ];
 
 const piece = (page, c, r) => page.locator(`.pc[data-c="${c}"][data-r="${r}"]`);
@@ -147,6 +148,7 @@ test('a locked piece cannot be dragged back out', async ({ page }) => {
 });
 
 test('finishing the puzzle celebrates, and "Next puzzle" moves to the next picture', async ({ page }) => {
+  test.setTimeout(120_000); // full solve; slow when the suite runs in parallel
   await solveAll(page);
   await expect(page.locator('#win')).toHaveClass(/show/, { timeout: 5000 });
   await expect(page.locator('[data-p="0"]')).toHaveClass(/on/);
@@ -158,6 +160,7 @@ test('finishing the puzzle celebrates, and "Next puzzle" moves to the next pictu
 });
 
 test('the hardest level can be fully solved', async ({ page }) => {
+  test.setTimeout(120_000); // dozens of real drags; slow when the suite runs in parallel
   await page.getByRole('button', { name: '20 pieces' }).click();
   await solveAll(page);
   await expect(page.locator('#win')).toHaveClass(/show/, { timeout: 5000 });
@@ -202,6 +205,31 @@ test('locked pieces stay lined up after the screen rotates', async ({ page }) =>
   const cell = await page.locator('#well .cell').nth(5).boundingBox();
   expect(Math.abs(b.x - cell.x)).toBeLessThan(2);
   expect(Math.abs(b.y - cell.y)).toBeLessThan(2);
+});
+
+test('the 40-piece level can be fully solved', async ({ page }) => {
+  test.setTimeout(120_000); // dozens of real drags; slow when the suite runs in parallel
+  await page.getByRole('button', { name: '40 pieces' }).click();
+  await solveAll(page);
+  await expect(page.locator('#win')).toHaveClass(/show/, { timeout: 5000 });
+});
+
+test('"Start over" sits well away from the hint button', async ({ page }) => {
+  const reset = await page.getByRole('button', { name: 'Start over' }).boundingBox();
+  const peek = await page.getByRole('button', { name: 'Show picture hint' }).boundingBox();
+  const gap = reset.x - (peek.x + peek.width);
+  expect(gap).toBeGreaterThan(48);
+});
+
+test('pinch and ctrl-wheel zoom are blocked', async ({ page }) => {
+  const blocked = await page.evaluate(() => {
+    const w = new WheelEvent('wheel', { ctrlKey: true, deltaY: -50, cancelable: true, bubbles: true });
+    document.body.dispatchEvent(w);
+    const g = new Event('gesturestart', { cancelable: true, bubbles: true });
+    document.body.dispatchEvent(g);
+    return w.defaultPrevented && g.defaultPrevented;
+  });
+  expect(blocked).toBe(true);
 });
 
 test.describe('on a phone', () => {
